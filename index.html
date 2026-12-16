@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java Pot — učenje Jave</title>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+</head>
+<body>
+
+  <!-- Naslovna vrstica -->
+  <div class="titlebar">
+    <div class="dots">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+    </div>
+    <div class="title">Java Pot — Slovenščina · 34 nalog · učne ure · vaja ukazov</div>
+    <div class="xp-badge" id="xpBadge">⭐ 0 XP</div>
+  </div>
+
+  <div class="main">
+    <!-- Activity bar -->
+    <div class="activitybar">
+      <div class="act-btn active" data-mode="learn" title="Učne ure — nauči se ukazov in snovi">📚</div>
+      <div class="act-btn" data-mode="drill" title="Vaja posameznih ukazov — tipiši in preverjaj">⌨️</div>
+      <div class="act-btn" data-mode="tasks" title="Celotne vaje iz Jave — vseh 34 nalog">📝</div>
+      <div class="act-btn" id="actSettings" title="Nastavitve AI asistenta">⚙</div>
+    </div>
+
+    <!-- Stranska vrstica -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span>Raziskovalec</span>
+        <span class="filter-btn" title="Išči">🔍</span>
+      </div>
+      <div class="searchbox">
+        <input type="text" id="searchInput" placeholder="Išči...">
+      </div>
+      <div class="tree" id="tree"></div>
+      <div class="sidebar-footer">
+        <span id="progressText">—</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Območje dela: trije pogledi -->
+    <div class="editor-area" id="editorArea">
+
+      <!-- NAČIN 3: Celotne vaje (34 nalog) -->
+      <div id="viewTasks" class="view-col" style="display:none">
+        <div class="tabsbar">
+          <div class="tab active" id="tabLabel" style="display:none"></div>
+        </div>
+        <div class="breadcrumbs" id="breadcrumbs" style="display:none">
+          <span>java-ucbenik</span> <span>›</span> <b id="taskTitle"></b>
+        </div>
+
+        <div class="taskpanel" id="taskPanel" style="display:none">
+          <div class="taskpanel-inner">
+            <h2><span class="badge">NALOGA</span> <span id="taskDescTitle"></span></h2>
+            <div class="desc" id="taskDesc"></div>
+            <details id="theoryDetails">
+              <summary>📖 Teorija — najprej se nauči</summary>
+              <div class="theory-body" id="theoryBody"></div>
+            </details>
+            <details id="hintsDetails">
+              <summary>💡 Namigi (odpri šele, ko zablokiraš)</summary>
+              <div class="hints-body"><ul id="hintsBody"></ul></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="actionbar" id="actionBar" style="display:none">
+          <button class="btn success" onclick="runChecks()">▶ Preveri kodo (Ctrl+Enter)</button>
+          <button class="btn" onclick="aiCheck()">🤖 AI pregled kode</button>
+          <button class="btn secondary" onclick="showSolution()">👁 Pokaži rešitev</button>
+          <button class="btn secondary" onclick="openQuiz()">🧠 Kviz</button>
+          <span class="spacer"></span>
+          <span class="ai-status" id="aiStatusHint"></span>
+        </div>
+
+        <div class="codearea" id="editorWrap" style="display:none">
+          <div class="linenumbers" id="lineNumbers">1</div>
+          <div class="editor-wrap">
+            <pre class="highlight-layer" id="hlLayer" aria-hidden="true"></pre>
+            <textarea class="code-input" id="codeInput" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          </div>
+        </div>
+
+        <div class="bottompanel" id="bottomPanel" style="display:none">
+          <div class="panel-tabs">
+            <div class="panel-tab active" data-panel="terminal">IZPIS <span class="pill" id="checkCount"></span></div>
+            <div class="panel-tab" data-panel="ai">AI PREGLED</div>
+            <div class="panel-tab" data-panel="solution">REŠITEV</div>
+          </div>
+          <div class="panel-body active" id="panelTerminal"></div>
+          <div class="panel-body" id="panelAI"></div>
+          <div class="panel-body" id="panelSolution"></div>
+        </div>
+      </div>
+
+      <!-- NAČIN 1: Učne ure -->
+      <div id="viewLearn" class="view-col" style="display:none">
+        <div class="lesson-scroll" id="lessonScroll"></div>
+        <div class="lesson-footer" id="lessonFooter" style="display:none"></div>
+      </div>
+
+      <!-- NAČIN 2: Vaja posameznih ukazov -->
+      <div id="viewDrill" class="view-col" style="display:none">
+        <div class="drill-head" id="drillHead" style="display:none"></div>
+        <div class="drill-prompt-box" id="drillPromptBox" style="display:none">
+          <div class="drill-prompt" id="drillPrompt"></div>
+        </div>
+        <div class="drill-editor" id="drillEditor" style="display:none">
+          <pre class="drill-highlight" id="drillHl" aria-hidden="true"></pre>
+          <textarea id="drillInput" class="drill-input" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Sem tipkaj kodo... (Ctrl+Enter = preveri)"></textarea>
+        </div>
+        <div class="drill-feedback" id="drillFeedback" style="display:none"></div>
+        <div class="intro-screen" id="drillIntro" style="display:none"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Statusna vrstica -->
+  <div class="statusbar">
+    <span class="sb-item" id="sbFile">učne ure</span>
+    <span class="sb-item">Java</span>
+    <span class="sb-item">UTF-8</span>
+    <span class="right">
+      <span class="sb-item sb-click" id="sbAI" title="Nastavitve AI">AI: ✗</span>
+      <span class="sb-item sb-click" id="sbXP" title="Klikni za kviz">⭐ 0 XP</span>
+      <span class="sb-item" id="sbProgress">0/34</span>
+    </span>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Naslov</h3>
+        <span class="modal-close" id="modalClose">✕</span>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script src="js/tasks.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
