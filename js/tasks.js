@@ -4,11 +4,17 @@
 //                solution, checks[], hints[]
 // ============================================================
 
+// Sektorji ("mappe") — razdelki znotraj sektorja
+const SECTORS = [
+  { id: "uvod", name: "1 JAVA NALOGE UVOD" },
+  { id: "zanke", name: "2 JAVA ZANKE" }
+];
+
 const SECTIONS = [
-  { id: "uvod",   name: "1. Uvod in izpis",            icon: "$(file)" },
-  { id: "sprem",  name: "2. Spremenljivke in branje",  icon: "$(variable)" },
-  { id: "math",   name: "3. Računanje in razred Math", icon: "$(calculator)" },
-  { id: "pogoj",  name: "4. Pogojni stavki",           icon: "$(branch)" }
+  { id: "uvod",   name: "1. Uvod in izpis",            icon: "$(file)", sector: "uvod" },
+  { id: "sprem",  name: "2. Spremenljivke in branje",  icon: "$(variable)", sector: "uvod" },
+  { id: "math",   name: "3. Računanje in razred Math", icon: "$(calculator)", sector: "uvod" },
+  { id: "pogoj",  name: "4. Pogojni stavki",           icon: "$(branch)", sector: "uvod" }
 ];
 
 // Pomagalna spremenljivka za sklope kode

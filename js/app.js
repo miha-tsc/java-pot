@@ -121,26 +121,69 @@ function makeSectionHeader(name, secKey, count) {
   return title;
 }
 
+function taskFileName(t) { return t.fname || ("Naloga" + t.id + ".java"); }
+function taskNum(t) { return t.num !== undefined ? t.num : String(t.id); }
+
+function makeSectorHeader(name, secKey, count) {
+  const collapsed = sectionCollapsed[secKey] && !searchFilter;
+  const title = el("div", "sector-title" + (collapsed ? " collapsed" : ""),
+    '<span class="arrow">▼</span> 📁 ' + escapeHtml(name) +
+    ' <span style="color:#6d6d6d;font-weight:400">(' + count + ")</span>");
+  title.onclick = () => { sectionCollapsed[secKey] = !sectionCollapsed[secKey]; renderSidebar(); };
+  return title;
+}
+
 function buildTasksTree(tree, filter) {
-  SECTIONS.forEach(sec => {
-    const tasks = TASKS.filter(t => t.section === sec.id)
-      .filter(t => !filter || (t.title + " " + t.desc).toLowerCase().includes(filter));
-    if (filter && tasks.length === 0) return;
+  const sectors = (typeof SECTORS !== "undefined" && SECTORS.length) ? SECTORS : [{ id: "_", name: "Naloge" }];
+  sectors.forEach(sector => {
+    const secs = SECTIONS.filter(s => (s.sector || "_") === sector.id);
+    if (!secs.length) return;
+    const sectorDiv = el("div", "tree-sector");
+    const sectorCount = TASKS.filter(t => secs.some(s => s.id === t.section)).length;
+    sectorDiv.appendChild(makeSectorHeader(sector.name, "sector_" + sector.id, sectorCount));
+    const sectorCollapsed = sectionCollapsed["sector_" + sector.id] && !filter;
+    const sectorBody = el("div", "sector-body" + (sectorCollapsed ? " hidden" : ""));
+    secs.forEach(sec => {
+      const tasks = TASKS.filter(t => t.section === sec.id)
+        .filter(t => !filter || (t.title + " " + t.desc).toLowerCase().includes(filter));
+      if (filter && tasks.length === 0) return;
+      const secDiv = el("div", "tree-section");
+      secDiv.appendChild(makeSectionHeader(sec.name, "ts_" + sec.id, TASKS.filter(t => t.section === sec.id).length));
+      const collapsed = sectionCollapsed["ts_" + sec.id] && !filter;
+      const list = el("div", "section-tasks" + (collapsed ? " hidden" : ""));
+      tasks.forEach(t => {
+        const st = taskStatus(t.id);
+        const item = el("div", "task-item" + (t.id === activeTaskId ? " active" : ""));
+        const statusHtml = st === "done"
+          ? '<span class="status done" title="Opravljeno">✓</span>'
+          : st === "attempted" ? '<span class="status attempted" title="Poskuseno">◐</span>'
+          : st === "solution" ? '<span class="status attempted" title="Ogled rešitve">👁</span>'
+          : '<span class="status" style="color:#555">○</span>';
+        item.innerHTML = '<span class="file-icon" style="color:#519aba">J</span>' +
+          '<span class="num">' + escapeHtml(taskNum(t)) + ".</span>" +
+          '<span class="t-title">' + escapeHtml(t.title) + "</span>" + statusHtml;
+        item.onclick = () => openTask(t.id);
+        list.appendChild(item);
+      });
+      secDiv.appendChild(list);
+      sectorBody.appendChild(secDiv);
+    });
+    sectorDiv.appendChild(sectorBody);
+    tree.appendChild(sectorDiv);
+  });
+  // razdelki brez sektorja (varovalka)
+  SECTIONS.filter(s => !s.sector).forEach(sec => {
+    const tasks = TASKS.filter(t => t.section === sec.id);
+    if (!tasks.length) return;
     const secDiv = el("div", "tree-section");
-    secDiv.appendChild(makeSectionHeader(sec.name, "ts_" + sec.id, TASKS.filter(t => t.section === sec.id).length));
-    const collapsed = sectionCollapsed["ts_" + sec.id] && !filter;
-    const list = el("div", "section-tasks" + (collapsed ? " hidden" : ""));
+    secDiv.appendChild(makeSectionHeader(sec.name, "ts_" + sec.id, tasks.length));
+    const list = el("div", "section-tasks");
     tasks.forEach(t => {
       const st = taskStatus(t.id);
       const item = el("div", "task-item" + (t.id === activeTaskId ? " active" : ""));
-      const statusHtml = st === "done"
-        ? '<span class="status done" title="Opravljeno">✓</span>'
-        : st === "attempted" ? '<span class="status attempted" title="Poskuseno">◐</span>'
-        : st === "solution" ? '<span class="status attempted" title="Ogled rešitve">👁</span>'
-        : '<span class="status" style="color:#555">○</span>';
       item.innerHTML = '<span class="file-icon" style="color:#519aba">J</span>' +
-        '<span class="num">' + t.id + ".</span>" +
-        '<span class="t-title">' + escapeHtml(t.title) + "</span>" + statusHtml;
+        '<span class="num">' + escapeHtml(taskNum(t)) + ".</span>" +
+        '<span class="t-title">' + escapeHtml(t.title) + "</span>";
       item.onclick = () => openTask(t.id);
       list.appendChild(item);
     });
@@ -449,8 +492,8 @@ function openTask(id) {
   $("#actionBar").style.display = "flex";
   $("#editorWrap").style.display = "flex";
   $("#bottomPanel").style.display = "flex";
-  const tab = $("#tabLabel"); tab.style.display = "flex"; tab.textContent = "Naloga" + t.id + ".java";
-  $("#taskTitle").textContent = "Naloga" + t.id + ".java — " + t.title;
+  const tab = $("#tabLabel"); tab.style.display = "flex"; tab.textContent = taskFileName(t);
+  $("#taskTitle").textContent = taskFileName(t) + " — " + t.title;
   $("#taskDescTitle").textContent = t.title;
   $("#checkCount").textContent = "";
 
@@ -561,7 +604,7 @@ function runChecks() {
   const t = TASKS.find(x => x.id === activeTaskId);
   const code = codeInput().value;
   switchPanel("terminal");
-  termLine("info", "<span class='tag'>══ Preverjanje Naloga" + t.id + ".java ══</span>");
+  termLine("info", "<span class='tag'>══ Preverjanje " + taskFileName(t) + " ══</span>");
 
   let passed = 0;
   const totalChecks = t.checks.length;
@@ -634,8 +677,8 @@ async function aiCheck() {
 
   const systemPrompt = "Si izkušen učitelj programiranja Jave, ki poučuje slovenske dijake. Ocenih kodo dijaka za dano nalogo.";
   const userPrompt =
-    "NALOGA (št. " + t.id + "):\n" + t.desc + "\n\n" +
-    "KODA DIJAKA (Naloga" + t.id + ".java):\n```java\n" + code + "\n```\n\n" +
+    "NALOGA (št. " + taskNum(t) + "):\n" + t.desc + "\n\n" +
+    "KODA DIJAKA (" + taskFileName(t) + "):\n```java\n" + code + "\n```\n\n" +
     "Odgovori STROGO z JSON objektom (brez dodatnega besedila zunaj JSON) s polji:\n" +
     "{\"ocena\": celo_stevilo_1_do_10, \"pravilno\": true/false, \"analiza\": \"krata slovenska razlaga kaj je pravilno in kaj ne\", \"boljsaKoda\": \"izboljsana razlica kode v Javi (slovenski komentarji)\", \"nasveti\": [\"nasvet1\", \"nasvet2\"]}";
 
@@ -733,7 +776,7 @@ function showSolution() {
   switchPanel("solution");
   const p = $("#panelSolution");
   p.innerHTML = "";
-  p.appendChild(el("div", "line warn", "⚠ Rešitev naloge " + t.id + ". Branje rešitve pred lastnim poskusom ne priporočamo — najprej poskusi sam!"));
+  p.appendChild(el("div", "line warn", "⚠ Rešitev: " + taskFileName(t) + ". Branje rešitve pred lastnim poskusom ne priporočamo — najprej poskusi sam!"));
   const pre = el("pre");
   pre.style.cssText = "background:#1a1a1a;border:1px solid #3c3c3c;border-radius:4px;padding:10px;overflow:auto;font-family:var(--font-code);font-size:12.5px;line-height:1.5;white-space:pre-wrap;";
   pre.innerHTML = highlightJava(t.solution);
@@ -900,7 +943,7 @@ function closeModal() {
 function updateStatusBar() {
   if (mode === "tasks") {
     const t = activeTaskId !== null ? TASKS.find(x => x.id === activeTaskId) : null;
-    $("#sbFile").textContent = t ? "Naloga" + t.id + ".java" : "celotne vaje";
+    $("#sbFile").textContent = t ? taskFileName(t) : "celotne vaje";
     const done = TASKS.filter(x => taskStatus(x.id) === "done").length;
     $("#sbProgress").textContent = done + "/" + TASKS.length;
   } else if (mode === "learn") {
@@ -932,7 +975,7 @@ function showWelcome() {
     w.innerHTML =
       "<div class='logo'>☕</div>" +
       "<h1>Celotne vaje iz Jave</h1>" +
-      "<p>Tu rešuješ vseh <b>34 nalog</b> iz letnega programa — od prvega <b>System.out.println</b> do pogojnih stavkov in razreda <b>Math</b>. Izberi nalogo v raziskovalcu levo: preberi navodila in teorijo, napiši kodo, preveri jo (Ctrl+Enter) in po potrebi zahtevaj AI pregled.</p>" +
+      "<p>Tu rešuješ vseh <b>" + TASKS.length + " vaj</b> iz letnega programa — od prvega <b>System.out.println</b> do zank, nizov in razreda <b>Math</b>. Izberi nalogo v raziskovalcu levo: preberi navodila in teorijo, napiši kodo, preveri jo (Ctrl+Enter) in po potrebi zahtevaj AI pregled.</p>" +
       "<p class='keys'>Bližnjice: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> preveri kodo · <kbd>Ctrl</kbd>+<kbd>S</kbd> shrani draft · <kbd>Tab</kbd> 4 presledke</p>" +
       "<p><button class='btn' onclick='openQuiz()'>🧠 Zaženi hitri kviz</button></p>";
     $("#viewTasks").prepend(w);

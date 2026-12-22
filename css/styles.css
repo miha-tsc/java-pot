@@ -95,6 +95,18 @@ body {
   letter-spacing: .5px; color: #bbbbbb; cursor: pointer; display: flex; align-items: center; gap: 6px;
   user-select: none;
 }
+.sector-title {
+  padding: 7px 8px 5px 8px; font-weight: 800; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .8px; color: #e8c26a; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  user-select: none; background: #252526; border-top: 1px solid #333; border-bottom: 1px solid #333;
+  margin-top: 6px;
+}
+.sector-title:hover { background: #2a2d2e; }
+.sector-title .arrow { font-size: 9px; transition: transform .15s; color: var(--text-dim); }
+.sector-title.collapsed .arrow { transform: rotate(-90deg); }
+.sector-body { display: block; }
+.sector-body.hidden { display: none; }
+
 .section-title:hover { background: #2a2d2e; }
 .section-title .arrow { font-size: 9px; transition: transform .15s; color: var(--text-dim); }
 .section-title.collapsed .arrow { transform: rotate(-90deg); }
